@@ -11,7 +11,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>减脂二阶段 · 工作台</title>
 <script>
-(function(){var VER='20261126d';try{var s=sessionStorage.getItem('_wb2_ver');if(s&&s!==VER){sessionStorage.removeItem('_wb2_ver');location.reload(true);return;}sessionStorage.setItem('_wb2_ver',VER);}catch(e){}})();
+(function(){var VER='20261211a';try{var s=sessionStorage.getItem('_wb2_ver');if(s&&s!==VER){sessionStorage.removeItem('_wb2_ver');location.reload(true);return;}sessionStorage.setItem('_wb2_ver',VER);}catch(e){}})();
 (function(){try{var t=localStorage.getItem('wb2_theme')||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);var h=document.documentElement;if(d)h.className+=' dark';h.style.colorScheme=d?'dark':'light';}catch(e){}})();
 </script>
 <style>
@@ -370,6 +370,20 @@ const GONG_POS={1:0,4:0,3:1,2:2,5:2,8:2,7:3,6:4,9:4};
 //   即艮8 实测偏向右侧，中位映射存疑。待另外两号（凌波/龙醒）实测后统一定规律再改映射，勿凭2个样本乱调。
 // （待补：凌波 __，龙醒 __）
 const HOUR_LABELS={'子':'子时(23-01)','丑':'丑时(01-03)','寅':'寅时(03-05)','卯':'卯时(05-07)','辰':'辰时(07-09)','巳':'巳时(09-11)','午':'午时(11-13)','未':'未时(13-15)','申':'申时(15-17)','酉':'酉时(17-19)','戌':'戌时(19-21)','亥':'亥时(21-23)'};
+// ===== 时辰真实钟点（23:00 换日约定）=====
+// 子时归属"次日"：起点为前一日 23:00，终点为当日 01:00；其余时辰均在当日内。
+const HOUR_START={'子':23,'丑':1,'寅':3,'卯':5,'辰':7,'巳':9,'午':11,'未':13,'申':15,'酉':17,'戌':19,'亥':21};
+const WD_CH='日一二三四五六';
+function shiftDay(ds,n){const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dLabel(ds){return ds.slice(5).replace('-','/')+'('+WD_CH[new Date(ds+'T00:00:00').getDay()]+')';}
+function hourClock(ds,hz){
+  const st=HOUR_START[hz], eh=(st+2)%24, p=x=>String(x).padStart(2,'0');
+  const sds=(hz==='子')?shiftDay(ds,-1):ds, eds=ds;
+  return {sds:sds,eds:eds,st:st,eh:eh,
+    startMs:new Date(sds+'T'+p(st)+':00:00').getTime(),
+    endMs:new Date(eds+'T'+p(eh)+':00:00').getTime(),
+    text:dLabel(sds)+' '+p(st)+':00 → '+dLabel(eds)+' '+p(eh)+':00'};
+}
 const JQ_JU={'冬至':[1,7,4],'小寒':[2,8,5],'大寒':[3,9,6],'立春':[8,5,2],'雨水':[9,6,3],'惊蛰':[1,7,4],'春分':[3,9,6],'清明':[4,1,7],'谷雨':[5,2,8],'立夏':[4,1,7],'小满':[5,2,8],'芒种':[6,3,9],'夏至':[9,3,6],'小暑':[8,2,5],'大暑':[7,1,4],'立秋':[2,5,8],'处暑':[1,4,7],'白露':[9,3,6],'秋分':[7,1,4],'寒露':[6,9,3],'霜降':[5,8,2],'立冬':[6,9,3],'小雪':[5,8,2],'大雪':[4,7,1]};
 const YANG_DUN=new Set(['冬至','小寒','大寒','立春','雨水','惊蛰','春分','清明','谷雨','立夏','小满','芒种']);
 const JQ_DATES=[['2024-12-21','冬至'],['2025-01-05','小寒'],['2025-01-20','大寒'],['2025-02-03','立春'],['2025-02-18','雨水'],['2025-03-05','惊蛰'],['2025-03-20','春分'],['2025-04-04','清明'],['2025-04-20','谷雨'],['2025-05-05','立夏'],['2025-05-21','小满'],['2025-06-05','芒种'],['2025-06-21','夏至'],['2025-07-07','小暑'],['2025-07-22','大暑'],['2025-08-07','立秋'],['2025-08-23','处暑'],['2025-09-07','白露'],['2025-09-23','秋分'],['2025-10-08','寒露'],['2025-10-23','霜降'],['2025-11-07','立冬'],['2025-11-22','小雪'],['2025-12-07','大雪'],['2025-12-21','冬至'],['2026-01-05','小寒'],['2026-01-20','大寒'],['2026-02-04','立春'],['2026-02-18','雨水'],['2026-03-05','惊蛰'],['2026-03-20','春分'],['2026-04-05','清明'],['2026-04-20','谷雨'],['2026-05-05','立夏'],['2026-05-21','小满'],['2026-06-05','芒种'],['2026-06-21','夏至'],['2026-07-07','小暑'],['2026-07-22','大暑'],['2026-08-07','立秋'],['2026-08-23','处暑'],['2026-09-07','白露'],['2026-09-23','秋分'],['2026-10-08','寒露'],['2026-10-23','霜降'],['2026-11-07','立冬'],['2026-11-22','小雪'],['2026-12-07','大雪'],['2026-12-22','冬至'],['2027-01-05','小寒'],['2027-01-20','大寒'],['2027-02-04','立春'],['2027-02-18','雨水'],['2027-03-05','惊蛰'],['2027-03-20','春分'],['2027-04-05','清明'],['2027-04-20','谷雨'],['2027-05-05','立夏'],['2027-05-21','小满'],['2027-06-05','芒种'],['2027-06-21','夏至'],['2027-07-07','小暑'],['2027-07-22','大暑'],['2027-08-07','立秋'],['2027-08-23','处暑'],['2027-09-07','白露'],['2027-09-23','秋分'],['2027-10-08','寒露'],['2027-10-23','霜降'],['2027-11-07','立冬'],['2027-11-22','小雪'],['2027-12-07','大雪'],['2027-12-22','冬至'],['2028-01-05','小寒'],['2028-01-20','大寒'],['2028-02-04','立春'],['2028-02-18','雨水'],['2028-03-05','惊蛰'],['2028-03-20','春分'],['2028-04-04','清明'],['2028-04-19','谷雨'],['2028-05-05','立夏'],['2028-05-20','小满'],['2028-06-05','芒种'],['2028-06-21','夏至'],['2028-07-06','小暑'],['2028-07-22','大暑'],['2028-08-07','立秋'],['2028-08-22','处暑']].map(([d,n])=>[new Date(d+'T00:00:00'),n]).sort((a,b)=>a[0]-b[0]);
@@ -478,7 +492,7 @@ function paiPanForAccount(ds,hz,accountDayGan){
 }
 function getAccountRg(cs){return getDayGZ(cs.slice(0,10)).gan;}
 // 周排盘
-function getWeekDates(){const t=new Date();const dow=t.getDay()||7;const m=new Date(t);m.setDate(m.getDate()-dow+1);const dates=[];for(let i=0;i<7;i++){const d=new Date(m);d.setDate(m.getDate()+i);dates.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));}return dates;}
+function getWeekDates(){const t=new Date();const dow=t.getDay()||7;const m=new Date(t);m.setDate(m.getDate()-dow+1);const dates=[];for(let i=0;i<8;i++){const d=new Date(m);d.setDate(m.getDate()+i);dates.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));}return dates;}
 function getWeekNumber(){const t=new Date();const s=new Date(t.getFullYear(),0,1);return Math.ceil(((t-s)/86400000+s.getDay()+1)/7);}
 function generateWeekSchedule(){
   const dates=getWeekDates();
@@ -502,7 +516,8 @@ function generateWeekSchedule(){
         if([1,3,4].includes(wd)&&hz==='亥')return;
         // 关键改动：每个账号用自己的建号日干独立排盘
         const r=paiPanForAccount(dateStr,hz,a.rg);
-        const entry={dateStr,dt:dateStr.slice(5).replace('-','/')+'('+wdN[wd-1]+')',t:HOUR_LABELS[hz],gong:GONG_NM[r.shiganGong]||'?',men:r.menAtGong+'门',tag:r.tags.join('+'),pri:r.tags.length>0?'A':'B',shiganGan:r.tpanGan,shen:r.shenAtGong};
+        const hc=hourClock(dateStr,hz);
+        const entry={dateStr,dt:dateStr.slice(5).replace('-','/')+'('+wdN[wd-1]+')',t:HOUR_LABELS[hz],hz:hz,rangeText:hc.text,startMs:hc.startMs,endMs:hc.endMs,gong:GONG_NM[r.shiganGong]||'?',men:r.menAtGong+'门',tag:r.tags.join('+'),pri:r.tags.length>0?'A':'B',shiganGan:r.tpanGan,shen:r.shenAtGong};
         // 计算该账号日干与时干落宫的生克分（差异化关键）
         const sg=r.shiganGong;
         const gongWx=GONG_WX[sg]||'土';
@@ -525,66 +540,88 @@ function getHourRange(t){
   return[s,e];
 }
 function isFutureEntry(entry){
+  // 已按 23:00 换日标注真实起止：未结束即仍可打（含进行中）
+  if(entry.endMs!==undefined)return Date.now()<entry.endMs;
   const now=new Date();
-  const d=new Date(entry.dateStr+'T00:00:00');
   const todayStr=localTodayStr();
   if(entry.dateStr>todayStr)return true;
   if(entry.dateStr<todayStr)return false;
   const[hs,he]=getHourRange(entry.t);
-  const curH=now.getHours()+now.getMinutes()/60;
-  // 跨子时条目（23-01），结束小时为25；只要当前小时<结束小时即可
-  return curH<he;
+  return (now.getHours()+now.getMinutes()/60)<he;
 }
-// 翻牌建议——基于当前时辰实时排盘，每个账号独立排盘+差异化推荐
-function generateFlipAdvice(schedule){
-  const advice={};
+// 给定时辰，提前算出该账号该翻什么（纯函数，不依赖"当前时间"）
+function flipFor(ds,hz,a){
   const PN=['左一','左二','中','右二','右一'];
   const SR={'值符':5,'九天':4,'太阴':3,'六合':3,'九地':2,'白虎':1,'玄武':1,'腾蛇':0};
-  // 获取当前时辰
+  const r=paiPanForAccount(ds,hz,a.rg);
+  const ganWx=GAN_WX[a.rg]||'土';
+  const sg=r.shiganGong,gongWx=GONG_WX[sg]||'土';
+  if(r.isFiltered){
+    const fr=(r.filterReason||[]).join('+');
+    return {filtered:true,filterReason:fr,pos:'暂缓',posIdx:undefined,score:null,
+      gong:GONG_NM[sg]||'?',men:r.menAtGong+'门',shen:r.shenAtGong,
+      tag:r.tags.join('+')||'无吉格',reason:'该时辰'+fr+'，不宜翻牌，建议等下一个吉时'};
+  }
+  let bestShen=null,bestScore=-99,bestGong=null;
+  for(const[gongNum,shenName] of Object.entries(r.shenMap)){
+    const gn=parseInt(gongNum);if(gn===5)continue;
+    const gTags=(r.tagMap&&r.tagMap[gn])||[];
+    const sc=(SR[shenName]||0)+wxScore(GONG_WX[gn]||'土',ganWx)+gTags.length*3;
+    if(sc>bestScore){bestScore=sc;bestShen=shenName;bestGong=gn;}
+  }
+  const bestGongNm=GONG_NM[bestGong]||'?';
+  const bestMen=(r.menMap&&r.menMap[bestGong]?r.menMap[bestGong]:'?')+'门';
+  const bestTags=(r.tagMap&&r.tagMap[bestGong])||[];
+  const pi=GONG_POS[bestGong]!==undefined?GONG_POS[bestGong]:2;
+  const sqMatch=a.isSanqi&&bestTags.some(t=>t.includes('三奇得使')&&t.includes(a.rg));
+  const wxDesc=bestScore>=9?'大吉':bestScore>=6?'吉':bestScore>=3?'小吉':bestScore>=0?'平':'慎';
+  return {filtered:false,filterReason:'',pos:PN[pi],posIdx:pi,score:bestScore,
+    gong:bestGongNm,men:bestMen,shen:bestShen,
+    tag:bestTags.length?bestTags.join('+'):'★吉位',sq:sqMatch,
+    reason:bestShen+'加临'+bestGongNm+'（'+wxDesc+'，综合分'+bestScore+'），该宫'+bestMen
+      +(bestTags.length?'，'+bestTags.join('、'):'')+(sqMatch?'，三奇得使⚡':'')
+      +'，日干'+a.rg+'('+ganWx+')与宫'+GONG_WX[bestGong]+'('+gongWxLabel(ganWx,GONG_WX[bestGong])+')'};
+}
+function generateFlipAdvice(schedule){
+  const advice={};
   const now=new Date();
-  const h=now.getHours();
   const hzMap={23:'子',0:'子',1:'丑',2:'丑',3:'寅',4:'寅',5:'卯',6:'卯',7:'辰',8:'辰',9:'巳',10:'巳',11:'午',12:'午',13:'未',14:'未',15:'申',16:'申',17:'酉',18:'酉',19:'戌',20:'戌',21:'亥',22:'亥'};
-  const curHz=hzMap[h]||'子';
-  const todayStr=localTodayStr();
-  const curLabel=HOUR_LABELS[curHz]||curHz;
-  // 关键改动：每个账号独立排盘，不再共享
+  const curHz=hzMap[now.getHours()]||'子';
+  const baseDay=localTodayStr();
+  // 23:00 换日：23 点后的子时归属次日，排盘必须用次日日期，才能与预告/周排盘一致
+  const todayStr=(now.getHours()>=23)?shiftDay(baseDay,1):baseDay;
+  const curLabel=hourClock(todayStr,curHz).text;
   schedule.accounts.forEach(a=>{
-    const r=paiPanForAccount(todayStr,curHz,a.rg); // 每个账号用自己的建号日干排盘
-    const entry={dateStr:todayStr,dt:todayStr.slice(5).replace('-','/'),t:curLabel,gong:GONG_NM[r.shiganGong]||'?',men:r.menAtGong+'门',tag:r.tags.join('+'),shen:r.shenAtGong};
-    // 当前时辰是否被过滤（凶格）
-    if(r.isFiltered){
-      advice[a.name]={pos:'暂缓',posIdx:undefined,isPast:false,bestTime:'当前 '+curLabel,gong:entry.gong,men:entry.men,tag:entry.tag||'无吉格',shen:entry.shen,reason:'当前时辰'+r.filterReason.join('+')+'，不宜翻牌，建议等下一个吉时'};
-      return;
-    }
-    // ===== 日干差异化翻牌位置（自洽版）=====
-    // 评分只看"八神权重 + 该宫对日干生克 + 该宫吉格加成"，位置/门/神/格全部取自同一个宫
-    const ganWx=GAN_WX[a.rg]||'土';
-    let bestShen=null,bestScore=-99,bestGong=null;
-    for(const[gongNum,shenName] of Object.entries(r.shenMap)){
-      const gn=parseInt(gongNum);
-      if(gn===5)continue; // 中宫无八神
-      const sr=SR[shenName]||0;
-      const gongWx=GONG_WX[gn]||'土';
-      const ws=wxScore(gongWx,ganWx);
-      // 吉格加成：这个宫自己带吉格才加分（位置与格一致的关键）
-      const gTags=(r.tagMap&&r.tagMap[gn])||[];
-      const tgBonus=gTags.length*3;
-      const score=sr+ws+tgBonus;
-      if(score>bestScore){bestScore=score;bestShen=shenName;bestGong=gn;}
-    }
-    // 该宫自己的门/天盘干/吉格——不再借用时干宫的
-    const bestGongNm=GONG_NM[bestGong]||'?';
-    const bestMen=(r.menMap&&r.menMap[bestGong]?r.menMap[bestGong]:'?')+'门';
-    const bestTags=(r.tagMap&&r.tagMap[bestGong])||[];
-    const pi=GONG_POS[bestGong]!==undefined?GONG_POS[bestGong]:2;
-    const sqMatch=a.isSanqi&&bestTags.some(t=>t.includes('三奇得使')&&t.includes(a.rg));
-    const wxDesc=bestScore>=9?'大吉':bestScore>=6?'吉':bestScore>=3?'小吉':bestScore>=0?'平':'慎';
-    advice[a.name]={pos:PN[pi],posIdx:pi,isPast:false,bestTime:'当前 '+curLabel,
-      gong:bestGongNm,men:bestMen,tag:bestTags.length?bestTags.join('+'):'★吉位',shen:bestShen,
-      reason:bestShen+'加临'+bestGongNm+'（'+wxDesc+'，综合分'+bestScore+'），该宫'+bestMen+(bestTags.length?'，'+bestTags.join('、'):'')
-      +(sqMatch?'，三奇得使⚡':'')+'，日干'+a.rg+'('+ganWx+')与宫'+GONG_WX[bestGong]+'('+gongWxLabel(ganWx,GONG_WX[bestGong])+')'};
+    const f=flipFor(todayStr,curHz,a);
+    advice[a.name]={pos:f.pos,posIdx:f.posIdx,isPast:false,bestTime:'当前 '+curLabel,
+      gong:f.gong,men:f.men,tag:f.tag,shen:f.shen,reason:f.reason,
+      score:f.score,filtered:f.filtered,filterReason:f.filterReason};
   });
   return advice;
+}
+// 未来时间轴：所有时段按真实起点排序，附带提前算好的翻牌结果
+function generateUpcoming(sch){
+  const map={};
+  const touch=e=>{
+    const k=e.dateStr+'|'+e.hz;
+    if(!map[k])map[k]={dateStr:e.dateStr,hz:e.hz,t:e.t,
+      rangeText:e.rangeText||dLabel(e.dateStr)+' '+e.t,startMs:e.startMs,endMs:e.endMs,acc:{}};
+    return map[k];
+  };
+  sch.accounts.forEach(a=>{
+    (sch.recommend[a.name]||[]).forEach(e=>{
+      const o=touch(e);o.acc[a.name]={ok:true,entry:e,flip:flipFor(e.dateStr,e.hz,a)};
+    });
+    (sch.filtered[a.name]||[]).forEach(e=>{
+      const o=touch(e);o.acc[a.name]={ok:false,reason:e.reason||'凶格'};
+    });
+  });
+  const now=Date.now();
+  return Object.values(map).filter(o=>o.endMs>now).sort((a,b)=>a.startMs-b.startMs).map(o=>{
+    o.isNow=o.startMs<=now;
+    o.okCount=Object.values(o.acc).filter(v=>v.ok).length;
+    return o;
+  });
 }
 // 生克关系文字
 function gongWxLabel(ganWx,gongWx){
@@ -626,13 +663,29 @@ function jigeCount(tagStr){
   if(!tagStr) return 0;
   return tagStr.split('+').filter(s => s.trim()).length;
 }
+// 排序口径：吉格数量 > 日干生克分 > 三奇得使（推荐页与预告页共用）
+function sortByJige(a,b){
+  const ja=jigeCount(a.tag),jb=jigeCount(b.tag);
+  if(jb!==ja)return jb-ja;
+  const wa=a.wxScore||0,wb=b.wxScore||0;
+  if(wb!==wa)return wb-wa;
+  if(a.sanqiMatch&&!b.sanqiMatch)return -1;
+  if(!a.sanqiMatch&&b.sanqiMatch)return 1;
+  return 0;
+}
+function pzRow(a,main,color,sub){
+  return '<div style="display:flex;align-items:baseline;gap:6px;margin:4px 0;flex-wrap:wrap">'
+    +'<span style="font-size:12px;color:var(--text-2);min-width:64px">'+a.icon+' '+a.name+'</span>'
+    +'<span style="font-size:13px;font-weight:700;color:'+color+'">'+main+'</span>'
+    +(sub?'<span style="font-size:11px;color:var(--text-3)">'+sub+'</span>':'')+'</div>';
+}
 
 function renderPZRecommend() {
   const sch = getPZSchedule();
   const flipAdvice = generateFlipAdvice(sch);
   const weekNum = getWeekNumber();
   const firstDay = sch.days[0];
-  const lastDay = sch.days[sch.days.length-1];
+  const lastDay = sch.days[6];
 
   let html = `<div class="card">
     <div class="card-title">🔮 第${weekNum}周（${firstDay.dt}-${lastDay.dt}）试炼排盘</div>
@@ -653,10 +706,59 @@ function renderPZRecommend() {
   });
   html += `</div></div>`;
 
+  // ===== 时辰预告：提前知道每个时段翻什么 =====
+  const upcoming=generateUpcoming(sch);
+  const nextOne=upcoming.find(o=>!o.isNow&&o.okCount>0);
+  const bestMap={};
+  sch.accounts.forEach(a=>{
+    const recs=(sch.recommend[a.name]||[]).filter(isFutureEntry).slice().sort(sortByJige);
+    bestMap[a.name]=recs[0]||null;
+  });
+  html += `<div class="card">
+    <div class="card-title">⏰ 时辰预告 · 提前知道翻什么</div>
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px;line-height:1.6">按真实钟点排序 · 子时 = 前一日23:00起（23:00换日）· 提前显示与到点后完全一致</div>`;
+  if(nextOne){
+    html += `<div style="background:var(--inset);border-radius:var(--radius-sm);padding:12px;margin-bottom:10px;border-left:4px solid var(--blue)">
+      <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">⏭ 下一个可翻时段</div>
+      <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:8px;line-height:1.5">${nextOne.rangeText}</div>`;
+    sch.accounts.forEach(a=>{
+      const v=nextOne.acc[a.name];if(!v)return;
+      html += v.ok ? pzRow(a,v.flip.pos+' · 综'+v.flip.score+'分','var(--blue)',v.flip.tag)
+                   : pzRow(a,'✗ '+v.reason,'var(--red)');
+    });
+    html += `</div>`;
+  }else{
+    html += `<div style="font-size:12px;color:var(--red);margin-bottom:10px">本周剩余时段无可翻时段</div>`;
+  }
+  html += `<div style="font-size:12px;color:var(--text-2);margin:10px 0 6px">★ 本周各号首选（提前看）</div>`;
+  sch.accounts.forEach(a=>{
+    const b=bestMap[a.name];
+    if(!b){html += pzRow(a,'本周无可用','var(--text-3)');return;}
+    const f=flipFor(b.dateStr,b.hz,a);
+    html += `<div style="background:var(--inset);border-radius:var(--radius-sm);padding:8px 10px;margin-bottom:6px">
+      ${pzRow(a,f.pos+' · 综'+f.score+'分','var(--yellow)',jigeCount(b.tag)+'重')}
+      <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.5">${b.rangeText}</div>
+      <div style="font-size:11px;color:var(--text-3);line-height:1.5">${b.tag||'★吉门'}</div>
+    </div>`;
+  });
+  html += `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--blue);padding:6px 0">展开完整时间轴（${upcoming.length} 个时段）</summary><div style="margin-top:8px">`;
+  upcoming.forEach(o=>{
+    html += `<div style="border-top:1px solid var(--bdr);padding:8px 0">
+      <div style="font-size:12px;font-weight:600;color:${o.isNow?'var(--green)':'var(--text)'};line-height:1.5">${o.isNow?'● 进行中 · ':''}${o.rangeText} <span style="color:var(--text-3);font-weight:400">${o.t}</span></div>`;
+    sch.accounts.forEach(a=>{
+      const v=o.acc[a.name];if(!v)return;
+      html += v.ok
+        ? `<div style="font-size:11px;color:var(--text-2);margin-left:8px;line-height:1.6">${a.icon} ${a.name} <b style="color:var(--blue)">${v.flip.pos}</b> · 综${v.flip.score} · ${v.flip.tag}</div>`
+        : `<div style="font-size:11px;color:var(--red);margin-left:8px">${a.icon} ${a.name} ✗ ${v.reason}</div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div></details></div>`;
+
   // 翻牌建议总览（基于当前时辰实时排盘）
   html += `<div class="card">
     <div class="card-title">🃏 翻牌建议（当前时辰）</div>
-    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px">根据当前时辰八神位置推荐翻牌，实时更新</div>`;
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px">根据当前时辰八神位置实时推荐 · 想提前看请往上翻「时辰预告」</div>`;
   sch.accounts.forEach(a => {
     const adv = flipAdvice[a.name];
     const sqTag = a.isSanqi ? '<span style="color:var(--yellow);font-size:11px;margin-left:6px">⚡三奇</span>' : '';
@@ -681,16 +783,7 @@ function renderPZRecommend() {
   sch.accounts.forEach(acc => {
     const recs = sch.recommend[acc.name] || [];
     const future = recs.filter(isFutureEntry);
-    // 排序：吉格数量 > 日干生克分 > 三奇得使
-    const sortByJige = (a,b) => {
-      const ja = jigeCount(a.tag), jb = jigeCount(b.tag);
-      if(jb !== ja) return jb - ja;
-      const wa = a.wxScore||0, wb = b.wxScore||0;
-      if(wb !== wa) return wb - wa;
-      if(a.sanqiMatch && !b.sanqiMatch) return -1;
-      if(!a.sanqiMatch && b.sanqiMatch) return 1;
-      return 0;
-    };
+    // 排序口径见全局 sortByJige
     const sortedFuture = future.slice().sort(sortByJige);
     const sortedAll = recs.slice().sort(sortByJige);
     const best = sortedFuture[0] || sortedAll[0];
@@ -706,7 +799,8 @@ function renderPZRecommend() {
       const buffBadge = jc >= 2 ? '<span class="jige-count">'+jc+'重buff</span>' : '';
       html += `<div style="background:var(--inset);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;border-left:4px solid ${borderColor}">
         <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">${label}${isSqMatch?' ⚡三奇得使':''}${buffBadge}${isPast?' <span style="color:var(--red)">(已过期)</span>':''}</div>
-        <div style="font-size:16px;font-weight:700;color:var(--text)">${best.dt} ${best.t}</div>
+        <div style="font-size:14px;font-weight:700;color:var(--text);line-height:1.5">${best.rangeText}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--blue);margin-top:6px">🃏 到点翻 ${flipFor(best.dateStr,best.hz,acc).pos} · 综合分 ${flipFor(best.dateStr,best.hz,acc).score}</div>
         <div style="font-size:13px;color:var(--text-2);margin-top:4px">${best.gong} ${best.men} · ${best.shen} · 日干${acc.rg}(${best.ganWx||''})<span style="color:${(best.wxScore||0)>=2?'var(--green)':(best.wxScore||0)<0?'var(--red)':'var(--text-3)'}"> ${gongWxLabel(best.ganWx||'',best.gongWx||'')} ${best.wxScore>=0?'+':''}${best.wxScore||0}</span></div>
         <div class="jige-chips">${renderJigeChips(best.tag)}</div>
       </div>`;
@@ -726,7 +820,7 @@ function renderPZRecommend() {
         const wxColor=(r.wxScore||0)>=2?'var(--green)':(r.wxScore||0)<0?'var(--red)':'var(--text-3)';
         const wxStr='<span style="color:'+wxColor+';font-size:10px">'+(r.wxScore>=0?'+':'')+r.wxScore+'</span>';
         html += `<div style="font-size:12px;color:var(--text-3);padding:6px 0;border-bottom:1px solid var(--bdr)">
-          <div style="display:flex;align-items:center;gap:4px"><span style="color:${c};font-weight:600">${sqIcon}${r.dt}</span> ${r.t} · ${r.gong}${r.men} · ${r.shen}${buffBadge} ${wxStr}</div>
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;line-height:1.6"><span style="color:${c};font-weight:600">${sqIcon}${r.rangeText}</span> · <b style="color:var(--blue)">翻${flipFor(r.dateStr,r.hz,acc).pos}</b> <span style="color:var(--text-3)">综${flipFor(r.dateStr,r.hz,acc).score}</span> · ${r.gong}${r.men} · ${r.shen}${buffBadge} ${wxStr}</div>
           <div class="jige-chips">${renderJigeChips(r.tag)}</div>
         </div>`;
       });
@@ -749,7 +843,7 @@ function renderPZRecommend() {
     if (items.length > 0) {
       html += `<div style="font-size:12px;color:var(--text-2);margin-bottom:4px;margin-top:8px">${acc.name} 被排除 ${items.length} 个：</div>`;
       items.slice(0, 3).forEach(f => {
-        html += `<div style="font-size:11px;color:var(--text-3);padding:2px 0">· ${f.dt} ${f.t} ${f.gong}${f.men} ← ${f.reason}</div>`;
+        html += `<div style="font-size:11px;color:var(--text-3);padding:2px 0">· ${f.rangeText} ${f.gong}${f.men} ← ${f.reason}</div>`;
       });
       if (items.length > 3) html += `<div style="font-size:11px;color:var(--text-3)">...等共 ${items.length} 个</div>`;
     }
@@ -781,9 +875,10 @@ function renderPZDetail() {
       const borderHighlight = jc >= 2 ? 'border-left:3px solid var(--yellow)' : '';
       html += `<div style="background:var(--inset);border-radius:var(--radius-sm);padding:12px;margin-bottom:8px;${borderHighlight}">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-          <div style="font-size:13px;font-weight:600;color:${isA ? 'var(--yellow)' : 'var(--text)'}">${sqIcon}${r.dt} ${r.t}</div>
+          <div style="font-size:13px;font-weight:600;color:${isA ? 'var(--yellow)' : 'var(--text)'};line-height:1.5">${sqIcon}${r.rangeText}</div>
           ${buffBadge}
         </div>
+        <div style="font-size:12px;color:var(--blue);font-weight:600;margin-bottom:4px">🃏 翻 ${flipFor(r.dateStr,r.hz,acc).pos} · 综${flipFor(r.dateStr,r.hz,acc).score}</div>
         <div style="font-size:12px;color:var(--text-2);margin-bottom:4px">${r.gong} ${r.men} · ${r.shen}</div>
         <div class="jige-chips">${renderJigeChips(r.tag)}</div>
       </div>`;
@@ -848,7 +943,8 @@ function renderPZInfo() {
       <div>• 工作日仅排19:00后（戌时19-21起）</div>
       <div>• 周末/节假日全天可排</div>
       <div>• 英语课日(周一/三/四)亥时(21-23)已避开</div>
-      <div>• 子时(23-01)采用23:00换日约定</div>
+      <div>• 子时 = <b>前一日 23:00 → 当日 01:00</b>（23:00换日），所有卡片已标注真实起止钟点</div>
+      <div>• 时辰预告按真实时间排序，好时段提前显示翻牌位置，到点前后一致</div>
       <div style="margin-top:8px;color:var(--text-3)">凶格过滤：门迫+空亡+击刑，满足任一即剔除</div>
       <div style="color:var(--text-3)">吉格标注：三奇得使/玉女守门/天遁/地遁/人遁/神遁/鬼遁/龙遁/虎遁/三诈(真诈/重诈/休诈)/三奇升殿</div>
       <div style="margin-top:8px;color:var(--text-3)">翻牌建议：根据当前时辰八神位置实时推荐</div>
@@ -861,6 +957,21 @@ function renderPZInfo() {
   </div>`;
   document.getElementById('sub-pz-info').innerHTML = html;
 }
+
+// 时辰切换时自动重算（仅当排盘页可见），避免"到点还是旧内容"
+(function(){
+  const HZ={23:'子',0:'子',1:'丑',2:'丑',3:'寅',4:'寅',5:'卯',6:'卯',7:'辰',8:'辰',9:'巳',10:'巳',11:'午',12:'午',13:'未',14:'未',15:'申',16:'申',17:'酉',18:'酉',19:'戌',20:'戌',21:'亥',22:'亥'};
+  let last=null;
+  setInterval(function(){
+    try{
+      const el=document.getElementById('sub-pz-recommend');
+      if(!el||!el.offsetParent)return;
+      const k=localTodayStr()+'|'+HZ[new Date().getHours()];
+      if(last&&last!==k){_pzSchedule=null;renderPZRecommend();renderPZDetail();renderPZInfo();}
+      last=k;
+    }catch(e){}
+  },60000);
+})();
 
 
 /* ===================== 通用 ===================== */

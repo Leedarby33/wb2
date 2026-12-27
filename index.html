@@ -11,7 +11,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>减脂二阶段 · 工作台</title>
 <script>
-(function(){var VER='20261211b';try{var s=sessionStorage.getItem('_wb2_ver');if(s&&s!==VER){sessionStorage.removeItem('_wb2_ver');location.reload(true);return;}sessionStorage.setItem('_wb2_ver',VER);}catch(e){}})();
+(function(){var VER='20261227a';try{var s=sessionStorage.getItem('_wb2_ver');if(s&&s!==VER){sessionStorage.removeItem('_wb2_ver');location.reload(true);return;}sessionStorage.setItem('_wb2_ver',VER);}catch(e){}})();
 (function(){try{var t=localStorage.getItem('wb2_theme')||'auto';var d=t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);var h=document.documentElement;if(d)h.className+=' dark';h.style.colorScheme=d?'dark':'light';}catch(e){}})();
 </script>
 <style>
@@ -524,7 +524,8 @@ function generateWeekSchedule(){
         entry.wxScore=wxScore(gongWx,ganWx);
         entry.gongWx=gongWx;
         entry.ganWx=ganWx;
-        if(r.isFiltered){filtered[a.name].push({...entry,reason:r.filterReason[0]});}
+        const kongWarn=pzKongWarn(dateStr,hz,a,r);
+        if(r.isFiltered||kongWarn){filtered[a.name].push({...entry,reason:kongWarn?'值符/用神落旬空 · 预计空车':r.filterReason[0]});}
         else{let sqm=false;if(a.isSanqi)r.tags.forEach(t=>{if(t.includes('三奇得使')&&t.includes(a.rg))sqm=true;});entry.sanqiMatch=sqm;
           entry.flipScore=flipScoreFromPan(r,a);
           recommend[a.name].push(entry);}
@@ -552,37 +553,75 @@ function isFutureEntry(entry){
   return (now.getHours()+now.getMinutes()/60)<he;
 }
 // 给定时辰，提前算出该账号该翻什么（纯函数，不依赖"当前时间"）
+// ===== 术数推演：空车门槛（奇门旬空）=====
+// 值符为众神之首、用神为求测主体，任一落旬空则事体落空 → 预计空车
+function pzKongWarn(ds,hz,a,r){
+  const {jq,yuan}=getJieqiYuan(ds),ju=getJu(jq,yuan);
+  const dp=flyGong(ju,r.isYang),hg=getHourGZ(a.rg,hz),xun=getXun(hg.gan,hz);
+  const {zhifuGong}=getTianpan(dp,hg.gan,hz,r.isYang);
+  const kw=getKongWang(hg.gan,hz),kg=kw.map(z=>{const g=ZHI_GONG[z];return g===5?2:g;});
+  const ys=a.rg==='甲'?DUN[xun]:a.rg;
+  let ysG=0;for(let g=1;g<=9;g++)if(r.tpanMap[g]===ys)ysG=g;
+  return kg.includes(zhifuGong)||kg.includes(ysG);
+}
+// ===== 梅花易数：年月日时起卦，一时辰八刻（每刻15分），取首个吉刻 =====
+function meihuaKe(ds,hz){
+  const ZN={'子':1,'丑':2,'寅':3,'卯':4,'辰':5,'巳':6,'午':7,'未':8,'申':9,'酉':10,'戌':11,'亥':12};
+  const BW={1:'金',2:'金',3:'火',4:'木',5:'木',6:'水',7:'土',8:'土'}; // 先天八卦数→五行
+  const SN={'木':'火','火':'土','土':'金','金':'水','水':'木'};
+  const [Y,M,D]=ds.split('-').map(Number);
+  const yn=ZN[['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'][((Y-4)%12+12)%12]];
+  const hn=ZN[hz]||1, sum=yn+M+D;
+  let firstJi=-1,ke0='平',jiCount=0;
+  for(let ke=0;ke<8;ke++){
+    const all=sum+hn+ke;
+    const up=((sum-1)%8+8)%8+1,low=((all-1)%8+8)%8+1,yao=((all-1)%6+6)%6+1;
+    const body=yao<=3?low:up,use=yao<=3?up:low;
+    const bwx=BW[body],uwx=BW[use];
+    let rel='平';
+    if(uwx===bwx)rel='比和';
+    else if(SN[uwx]===bwx)rel='用生体';
+    else if(SN[bwx]===uwx)rel='体生用';
+    else if(WX_KE[uwx]===bwx)rel='用克体';
+    else if(WX_KE[bwx]===uwx)rel='体克用';
+    const ji=(rel==='用生体'||rel==='比和'||rel==='体克用');
+    if(ke===0)ke0=rel;
+    if(ji){jiCount++;if(firstJi<0)firstJi=ke;}
+  }
+  return {firstJi:firstJi<0?0:firstJi,ke0:ke0,jiCount:jiCount};
+}
+function keWindowText(ds,hz){
+  const k=meihuaKe(ds,hz),hc=hourClock(ds,hz);
+  const ke=Math.min(k.firstJi,1); // 时初旺气在前两刻（起点后30分钟内），不取后刻
+  const t0=new Date(hc.startMs+ke*15*60000),t1=new Date(hc.startMs+(ke+1)*15*60000);
+  const p=x=>String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0');
+  return p(t0)+'–'+p(t1)+' 打完';
+}
 function flipFor(ds,hz,a){
   const PN=['左一','左二','中','右二','右一'];
-  const SR=SHEN_SCORE;
+  const HETU_WX={1:'水',2:'火',3:'木',4:'金',5:'土',6:'水',7:'火',8:'木',9:'金'}; // 河图数配五行
+  const WX2POS={'木':0,'火':1,'土':2,'金':3,'水':4}; // 五张牌按相生序
   const r=paiPanForAccount(ds,hz,a.rg);
-  const ganWx=GAN_WX[a.rg]||'土';
-  const sg=r.shiganGong,gongWx=GONG_WX[sg]||'土';
-  if(r.isFiltered){
+  const sg=r.shiganGong;
+  const emptyCar=pzKongWarn(ds,hz,a,r);
+  if(r.isFiltered||emptyCar){
     const fr=(r.filterReason||[]).join('+');
-    return {filtered:true,filterReason:fr,pos:'暂缓',posIdx:undefined,score:null,
+    const reason=emptyCar?'值符/用神落旬空，预计空车':('该时辰'+fr+'，不宜翻牌，建议等下一个吉时');
+    return {filtered:true,filterReason:fr||'旬空',emptyCar:emptyCar,pos:'暂缓',posIdx:undefined,score:null,
       gong:GONG_NM[sg]||'?',men:r.menAtGong+'门',shen:r.shenAtGong,
-      tag:r.tags.join('+')||'无吉格',reason:'该时辰'+fr+'，不宜翻牌，建议等下一个吉时'};
+      tag:r.tags.join('+')||'无吉格',reason:reason,windowText:''};
   }
-  let bestShen=null,bestScore=-99,bestGong=null;
-  for(const[gongNum,shenName] of Object.entries(r.shenMap)){
-    const gn=parseInt(gongNum);if(gn===5)continue;
-    const gTags=(r.tagMap&&r.tagMap[gn])||[];
-    const sc=(SR[shenName]||0)+wxScore(GONG_WX[gn]||'土',ganWx)+gTags.length*3;
-    if(sc>bestScore){bestScore=sc;bestShen=shenName;bestGong=gn;}
-  }
-  const bestGongNm=GONG_NM[bestGong]||'?';
-  const bestMen=(r.menMap&&r.menMap[bestGong]?r.menMap[bestGong]:'?')+'门';
-  const bestTags=(r.tagMap&&r.tagMap[bestGong])||[];
-  const pi=GONG_POS[bestGong]!==undefined?GONG_POS[bestGong]:2;
-  const sqMatch=a.isSanqi&&bestTags.some(t=>t.includes('三奇得使')&&t.includes(a.rg));
-  const wxDesc=bestScore>=9?'大吉':bestScore>=6?'吉':bestScore>=3?'小吉':bestScore>=0?'平':'慎';
-  return {filtered:false,filterReason:'',pos:PN[pi],posIdx:pi,score:bestScore,
-    gong:bestGongNm,men:bestMen,shen:bestShen,
-    tag:bestTags.length?bestTags.join('+'):'★吉位',sq:sqMatch,
-    reason:bestShen+'加临'+bestGongNm+'（'+wxDesc+'，综合分'+bestScore+'），该宫'+bestMen
-      +(bestTags.length?'，'+bestTags.join('、'):'')+(sqMatch?'，三奇得使⚡':'')
-      +'，日干'+a.rg+'('+ganWx+')与宫'+GONG_WX[bestGong]+'('+gongWxLabel(ganWx,GONG_WX[bestGong])+')'};
+  // 休门（三吉门·主财货休养）落宫 → 河图数配五行 → 五张牌相生序取位
+  let restG=0;for(const[g,m]of Object.entries(r.menMap))if(m==='休')restG=parseInt(g);
+  const restWx=HETU_WX[restG]||'土';
+  const pi=WX2POS[restWx],pos=PN[pi];
+  const ke=meihuaKe(ds,hz);
+  return {filtered:false,filterReason:'',emptyCar:false,pos:pos,posIdx:pi,
+    score:flipScoreFromPan(r,a), // 综分保留作参考，不再是主尺
+    gong:GONG_NM[restG]||'?',men:'休门',shen:r.shenMap[restG]||'?',
+    tag:r.tags.join('+')||'★吉位',sq:false,windowText:keWindowText(ds,hz),
+    reason:'休门加临'+(GONG_NM[restG]||'?')+'，河图数配'+restWx+'，五张牌按木火土金水相生序取'+pos
+      +'；梅花刻首吉在第'+(ke.firstJi+1)+'刻（'+ke.ke0+'）'};
 }
 function generateFlipAdvice(schedule){
   const advice={};
@@ -597,7 +636,7 @@ function generateFlipAdvice(schedule){
     const f=flipFor(todayStr,curHz,a);
     advice[a.name]={pos:f.pos,posIdx:f.posIdx,isPast:false,bestTime:'当前 '+curLabel,
       gong:f.gong,men:f.men,tag:f.tag,shen:f.shen,reason:f.reason,
-      score:f.score,filtered:f.filtered,filterReason:f.filterReason};
+      score:f.score,filtered:f.filtered,filterReason:f.filterReason,windowText:f.windowText};
   });
   return advice;
 }
@@ -680,12 +719,25 @@ function flipScoreFromPan(r,a){
   }
   return best;
 }
-// 主尺：翻牌综分降序；同分才看吉格数 > 生克 > 三奇
+// 主尺：梅花首吉刻越早越优先 → 吉格数 → 日干生克 → 三奇 → 综分(仅参考)
 function sortByScore(a,b){
+  const ka=Math.min(meihuaKe(a.dateStr,a.hz).firstJi,1),kb=Math.min(meihuaKe(b.dateStr,b.hz).firstJi,1);
+  if(ka!==kb)return ka-kb;
+  const ja=jigeCount(a.tag),jb=jigeCount(b.tag);
+  if(jb!==ja)return jb-ja;
+  const wa=a.wxScore||0,wb=b.wxScore||0;
+  if(wb!==wa)return wb-wa;
+  if(a.sanqiMatch&&!b.sanqiMatch)return -1;
+  if(!a.sanqiMatch&&b.sanqiMatch)return 1;
   const sa=(a.flipScore===null||a.flipScore===undefined)?-99:a.flipScore;
   const sb=(b.flipScore===null||b.flipScore===undefined)?-99:b.flipScore;
   if(sb!==sa)return sb-sa;
-  return sortByJige(a,b);
+  // 末级偏好：白天/傍晚 > 凌晨，周末 > 工作日（不参与术数判定，仅同分时择便）
+  const pref=e=>{const h=new Date(e.startMs).getHours(),wd=new Date(e.dateStr+'T00:00:00').getDay();
+    return (h>=7&&h<23?2:0)+((wd===0||wd===6)?1:0);};
+  const pa=pref(a),pb=pref(b);
+  if(pa!==pb)return pb-pa;
+  return 0;
 }
 // 次级口径：吉格数量 > 日干生克分 > 三奇得使
 function sortByJige(a,b){
@@ -713,7 +765,7 @@ function renderPZRecommend() {
 
   let html = `<div class="card">
     <div class="card-title">🔮 第${weekNum}周（${firstDay.dt}-${lastDay.dt}）试炼排盘</div>
-    <div style="font-size:12px;color:var(--text-3);margin-bottom:12px">奇门遁甲·动态排盘引擎 | 已过滤凶格（门迫+空亡+击刑）</div>
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:12px">奇门遁甲·动态排盘引擎 | 已过滤凶格（门迫+空亡+击刑）与旬空空车</div>
     <div class="day-summary">`;
 
   // 按节气+局数分组显示
@@ -754,7 +806,7 @@ function renderPZRecommend() {
   }else{
     html += `<div style="font-size:12px;color:var(--red);margin-bottom:10px">本周剩余时段无可翻时段</div>`;
   }
-  html += `<div style="font-size:12px;color:var(--text-2);margin:10px 0 6px">★ 本周各号首选 · 按翻牌综分（提前看）</div>`;
+  html += `<div style="font-size:12px;color:var(--text-2);margin:10px 0 6px">★ 本周各号首选（提前看）</div>`;
   sch.accounts.forEach(a=>{
     const b=bestMap[a.name];
     if(!b){html += pzRow(a,'本周无可用','var(--text-3)');return;}
@@ -763,6 +815,7 @@ function renderPZRecommend() {
       ${pzRow(a,f.pos+' · 综'+f.score+'分','var(--yellow)',jigeCount(b.tag)+'重')}
       <div style="font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.5">${b.rangeText}</div>
       <div style="font-size:11px;color:var(--text-3);line-height:1.5">${b.tag||'★吉门'}</div>
+      <div style="font-size:11px;color:var(--blue);line-height:1.5">⏱ ${f.windowText}</div>
     </div>`;
   });
   html += `<details style="margin-top:10px"><summary style="cursor:pointer;font-size:12px;color:var(--blue);padding:6px 0">展开完整时间轴（${upcoming.length} 个时段）</summary><div style="margin-top:8px">`;
@@ -782,7 +835,7 @@ function renderPZRecommend() {
   // 翻牌建议总览（基于当前时辰实时排盘）
   html += `<div class="card">
     <div class="card-title">🃏 翻牌建议（当前时辰）</div>
-    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px">根据当前时辰八神位置实时推荐 · 想提前看请往上翻「时辰预告」</div>`;
+    <div style="font-size:12px;color:var(--text-3);margin-bottom:10px">根据当前时辰休门与梅花刻实时推荐 · 想提前看请往上翻「时辰预告」</div>`;
   sch.accounts.forEach(a => {
     const adv = flipAdvice[a.name];
     const sqTag = a.isSanqi ? '<span style="color:var(--yellow);font-size:11px;margin-left:6px">⚡三奇</span>' : '';
@@ -794,6 +847,7 @@ function renderPZRecommend() {
         <div style="font-size:18px;font-weight:700;color:var(--blue)">${adv.pos}</div>
       </div>
       <div style="font-size:12px;color:var(--text-2)">⏰ ${adv.bestTime} · ${adv.shen}加临${adv.gong}</div>
+      ${adv.windowText?`<div style="font-size:11px;color:var(--blue);margin-top:2px">⏱ ${adv.windowText}</div>`:''}
       <div style="font-size:11px;color:var(--text-3);margin-top:2px">${adv.reason}</div>
       <div class="jige-chips">${renderJigeChips(adv.tag)}</div>`;
     } else {
@@ -819,12 +873,12 @@ function renderPZRecommend() {
       const jc = jigeCount(best.tag);
       const isSqMatch = best.sanqiMatch;
       const borderColor = isSqMatch ? 'var(--yellow)' : (jc >= 2 ? 'var(--yellow)' : 'var(--green)');
-      const label = isPast ? '🕓 最近可用' : '🎯 综分首选';
+      const label = isPast ? '🕓 最近可用' : '🎯 首选';
       const buffBadge = jc >= 2 ? '<span class="jige-count">'+jc+'重buff</span>' : '';
       html += `<div style="background:var(--inset);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;border-left:4px solid ${borderColor}">
         <div style="font-size:11px;color:var(--text-3);margin-bottom:4px">${label}${isSqMatch?' ⚡三奇得使':''}${buffBadge}${isPast?' <span style="color:var(--red)">(已过期)</span>':''}</div>
         <div style="font-size:14px;font-weight:700;color:var(--text);line-height:1.5">${best.rangeText}</div>
-        <div style="font-size:13px;font-weight:700;color:var(--blue);margin-top:6px">🃏 到点翻 ${flipFor(best.dateStr,best.hz,acc).pos} · 综合分 ${flipFor(best.dateStr,best.hz,acc).score}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--blue);margin-top:6px">🃏 到点翻 ${flipFor(best.dateStr,best.hz,acc).pos} · 综合分 ${flipFor(best.dateStr,best.hz,acc).score} <span style="font-size:11px;color:var(--blue)">· ⏱ ${flipFor(best.dateStr,best.hz,acc).windowText}</span></div>
         <div style="font-size:13px;color:var(--text-2);margin-top:4px">${best.gong} ${best.men} · ${best.shen} · 日干${acc.rg}(${best.ganWx||''})<span style="color:${(best.wxScore||0)>=2?'var(--green)':(best.wxScore||0)<0?'var(--red)':'var(--text-3)'}"> ${gongWxLabel(best.ganWx||'',best.gongWx||'')} ${best.wxScore>=0?'+':''}${best.wxScore||0}</span></div>
         <div class="jige-chips">${renderJigeChips(best.tag)}</div>
       </div>`;
@@ -832,7 +886,7 @@ function renderPZRecommend() {
     const displayRecs = sortedFuture.length > 0 ? sortedFuture : sortedAll;
     if (displayRecs.length > 0) {
       const showAll = displayRecs.length <= 8;
-      html += `<div style="font-size:12px;color:var(--text-2);margin-bottom:6px">${sortedFuture.length > 0 ? '未来可用' : '全部可用'} ${displayRecs.length} 个时段（按翻牌综分排序，同分看吉格）：</div>`;
+      html += `<div style="font-size:12px;color:var(--text-2);margin-bottom:6px">${sortedFuture.length > 0 ? '未来可用' : '全部可用'} ${displayRecs.length} 个时段（按梅花刻+吉格排序）：</div>`;
       displayRecs.forEach((r, idx) => {
         if(!showAll && idx >= 6){
           return;
@@ -884,7 +938,7 @@ function renderPZDetail() {
     const recs = (sch.recommend[acc.name] || []).slice().sort(sortByScore);
     html += `<div class="card">
       <div class="card-title">${acc.icon} ${acc.name} · 吉时表</div>
-      <div style="font-size:11px;color:var(--text-3);margin-bottom:10px">按翻牌综分降序排列，同分看吉格数</div>`;
+      <div style="font-size:11px;color:var(--text-3);margin-bottom:10px">按梅花刻+吉格排列</div>`;
     recs.forEach(r => {
       const isA = r.pri === 'A';
       const sqIcon = r.sanqiMatch ? '⚡' : '';
@@ -896,7 +950,7 @@ function renderPZDetail() {
           <div style="font-size:13px;font-weight:600;color:${isA ? 'var(--yellow)' : 'var(--text)'};line-height:1.5">${sqIcon}${r.rangeText}</div>
           ${buffBadge}
         </div>
-        <div style="font-size:12px;color:var(--blue);font-weight:600;margin-bottom:4px">🃏 翻 ${flipFor(r.dateStr,r.hz,acc).pos} · 综${flipFor(r.dateStr,r.hz,acc).score}</div>
+        <div style="font-size:12px;color:var(--blue);font-weight:600;margin-bottom:4px">🃏 翻 ${flipFor(r.dateStr,r.hz,acc).pos} · 综${flipFor(r.dateStr,r.hz,acc).score} <span style="color:var(--blue);font-size:11px">· ⏱ ${flipFor(r.dateStr,r.hz,acc).windowText}</span></div>
         <div style="font-size:12px;color:var(--text-2);margin-bottom:4px">${r.gong} ${r.men} · ${r.shen}</div>
         <div class="jige-chips">${renderJigeChips(r.tag)}</div>
       </div>`;
@@ -963,11 +1017,14 @@ function renderPZInfo() {
       <div>• 英语课日(周一/三/四)亥时(21-23)已避开</div>
       <div>• 子时 = <b>前一日 23:00 → 当日 01:00</b>（23:00换日），所有卡片已标注真实起止钟点</div>
       <div>• 时辰预告按真实时间排序，好时段提前显示翻牌位置，到点前后一致</div>
-      <div>• <b>首选按翻牌综分排序</b>：综分 = 单格八神等级 + 该宫与日干生克 + 该宫吉格数×3，取九宫最高；同分才看吉格数</div>
-      <div>• 凶格过滤仍是前置门槛，被剔除的时段不参与排序</div>
+      <div>• <b>翻第几张</b>：奇门休门（三吉门·主财货）所落之宫 → 河图数配五行（1/6水、2/7火、3/8木、4/9金、5土）→ 五张牌按木火土金水相生序取位</div>
+      <div>• <b>有没有货</b>：值符宫或本命用神（天盘）落旬空 → 判「预计空车」，与凶格一同剔除</div>
+      <div>• <b>什么时间节点</b>：梅花易数按年月日时起卦，一时辰分八刻（每刻15分钟），取首个吉刻（用生体/比和/体克用）为出货窗口，卡片标「⏱ 起止 打完」</div>
+      <div>• <b>首选排序</b>：梅花首吉刻越早越优先 → 吉格数 → 日干生克 → 三奇得使 → 综分（综分只作参考，不再是主尺）</div>
+      <div>• 凶格过滤与旬空空车仍是前置门槛，被剔除的时段不参与排序</div>
       <div style="margin-top:8px;color:var(--text-3)">凶格过滤：门迫+空亡+击刑，满足任一即剔除</div>
       <div style="color:var(--text-3)">吉格标注：三奇得使/玉女守门/天遁/地遁/人遁/神遁/鬼遁/龙遁/虎遁/三诈(真诈/重诈/休诈)/三奇升殿</div>
-      <div style="margin-top:8px;color:var(--text-3)">翻牌建议：根据当前时辰八神位置实时推荐</div>
+      <div style="margin-top:8px;color:var(--text-3)">翻牌建议：根据当前时辰休门落宫与梅花刻实时推荐</div>
       <div style="color:var(--text-3)">三奇得使⚡：账号日干为乙丙丁且时辰排盘匹配</div>
       <div style="margin-top:8px;color:var(--text-3);font-style:italic">动态排盘引擎·基于当日干支节气自动计算 | 仅供游戏娱乐参考</div>
       <div style="margin-top:8px;color:var(--blue)">⚡ 每个账号基于建号日期独立排盘，日干不同则排盘结果完全不同</div>
